@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Traffic Signal Monitoring System</title>
+<style>
+:root{--navy:#14213d;--blue:#2563eb;--bg:#f3f6fb;--green:#16a34a;--red:#dc2626;--yellow:#eab308}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:#172033}
+header{background:var(--navy);color:white;padding:22px 5%;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:22px;margin:0 0 5px}header p{margin:0;color:#cbd5e1;font-size:13px}
+.pill{background:#1e3a5f;border:1px solid #49617e;padding:8px 12px;border-radius:20px;font-size:12px}
+main{max-width:1180px;margin:26px auto;padding:0 18px}
+.intro{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+h2{font-size:19px;margin:0 0 6px}.muted{color:#64748b;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+.card,.panel{background:white;border:1px solid #e2e8f0;border-radius:14px;padding:18px;box-shadow:0 3px 12px #0f172a08}
+.metric{font-size:28px;font-weight:700;margin:9px 0 3px}.metric-label{font-size:13px;color:#64748b}
+.layout{display:grid;grid-template-columns:1.25fr .9fr;gap:18px}
+.road{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:14px}
+.road-card{border:1px solid #e2e8f0;border-radius:12px;padding:14px}
+.road-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.road-name{font-weight:700}.density{font-size:12px;padding:5px 8px;border-radius:20px;background:#eff6ff;color:#1d4ed8}
+.count{font-size:26px;font-weight:700;margin:12px 0 2px}
+.signal-row{display:flex;align-items:center;gap:12px;margin:12px 0}
+.lights{background:#202938;padding:7px;border-radius:18px;display:flex;gap:5px}
+.light{width:18px;height:18px;border-radius:50%;background:#475569;opacity:.35}
+.light.active{opacity:1;box-shadow:0 0 10px currentColor}
+.light.red{background:#ef4444;color:#ef4444}.light.yellow{background:#facc15;color:#facc15}.light.green{background:#22c55e;color:#22c55e}
+.signal-text{font-weight:700;font-size:14px}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+button{border:0;border-radius:8px;padding:9px 12px;font-weight:700;cursor:pointer;font-size:12px}
+button:focus{outline:3px solid #93c5fd;outline-offset:2px}
+.red-btn{background:#fee2e2;color:#991b1b}.yellow-btn{background:#fef3c7;color:#92400e}.green-btn{background:#dcfce7;color:#166534}
+.primary{background:var(--blue);color:white}.secondary{background:#e2e8f0;color:#334155}
+input{width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;margin-top:6px}
+label{font-size:12px;color:#475569;font-weight:700}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #e2e8f0}th{color:#64748b;font-weight:700}
+.note{background:#eff6ff;color:#1e40af;padding:12px;border-radius:10px;font-size:12px;line-height:1.5;margin-top:14px}
+footer{text-align:center;color:#64748b;font-size:12px;padding:24px}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}}
+@media(max-width:480px){.road{grid-template-columns:1fr}.grid{gap:9px}.card{padding:13px}.metric{font-size:23px}}
+</style>
+</head>
+<body>
+<header>
+ <div><h1>Smart Traffic Signal Monitoring System</h1><p>Human-controlled traffic monitoring dashboard</p></div>
+ <span class="pill">● Monitoring prototype · Manual control</span>
+</header>
+<main>
+ <div class="intro">
+  <div><h2>Traffic Overview</h2><div class="muted">Demo data for a four-way intersection. Update counts and control signals below.</div></div>
+  <button class="primary" onclick="refreshDemo()">Refresh demo counts</button>
+ </div>
+ <section class="grid">
+  <div class="card"><div class="metric-label">Total vehicles waiting</div><div class="metric" id="total">94</div><div class="muted">Across all roads</div></div>
+  <div class="card"><div class="metric-label">Busiest road</div><div class="metric" id="busiest" style="font-size:21px">North</div><div class="muted">Based on entered count</div></div>
+  <div class="card"><div class="metric-label">Active signal</div><div class="metric" id="active">North</div><div class="muted">Green signal currently shown</div></div>
+  <div class="card"><div class="metric-label">Control mode</div><div class="metric" style="font-size:21px">Manual</div><div class="muted">Traffic police make decisions</div></div>
+ </section>
+ <div class="layout">
+  <section class="panel">
+   <h2>Road-wise Vehicle Information</h2><div class="muted">Enter estimated vehicle counts. The dashboard displays traffic density for the operator.</div>
+   <div class="road" id="roads"></div>
+   <div class="note"><b>Note:</b> This classroom prototype uses manually entered/demo counts. It is not connected to real roadside sensors or live traffic signals.</div>
+  </section>
+  <section class="panel">
+   <h2>Manual Signal Control</h2><div class="muted">The traffic officer selects the road and changes its signal state.</div>
+   <div id="signals"></div>
+   <div class="note">For safety, this prototype only changes the display on this webpage. It does not operate actual traffic lights.</div>
+  </section>
+ </div>
+ <section class="panel" style="margin-top:18px">
+  <h2>Traffic Activity Report</h2><div class="muted">A simple record of changes made by the operator.</div>
+  <table><thead><tr><th>Time</th><th>Road</th><th>Vehicle count</th><th>Signal action</th></tr></thead><tbody id="log"><tr><td>—</td><td>North</td><td>32</td><td>Green (demo)</td></tr></tbody></table>
+ </section>
+</main>
+<footer>Environmental Studies Project · Smart Traffic Signal Monitoring System · Prototype</footer>
+<script>
+const directions=['North','South','East','West'];
+let counts={North:32,South:18,East:27,West:17};
+let states={North:'green',South:'red',East:'red',West:'red'};
+function density(n){return n>=30?'High':n>=15?'Medium':'Low'}
+function render(){
+ const total=directions.reduce((s,d)=>s+counts[d],0);
+ document.getElementById('total').textContent=total;
+ const busiest=directions.reduce((a,b)=>counts[a]>=counts[b]?a:b);
+ document.getElementById('busiest').textContent=busiest;
+ document.getElementById('active').textContent=directions.find(d=>states[d]==='green')||'None';
+ document.getElementById('roads').innerHTML=directions.map(d=>`
+ <div class="road-card"><div class="road-top"><span class="road-name">${d} Road</span><span class="density">${density(counts[d])} traffic</span></div>
+ <div class="count">${counts[d]}</div><div class="muted">Vehicles waiting</div>
+ <label for="count-${d}">Update vehicle count</label><input id="count-${d}" type="number" min="0" max="999" value="${counts[d]}" onchange="updateCount('${d}',this.value)"></div>`).join('');
+ document.getElementById('signals').innerHTML=directions.map(d=>`
+ <div class="signal-row"><div class="lights"><span class="light red ${states[d]==='red'?'active':''}"></span><span class="light yellow ${states[d]==='yellow'?'active':''}"></span><span class="light green ${states[d]==='green'?'active':''}"></span></div>
+ <div><div class="signal-text">${d} Road</div><div class="muted">${states[d].toUpperCase()}</div></div></div>
+ <div class="controls" style="margin:0 0 14px 0"><button class="red-btn" onclick="setSignal('${d}','red')">Red</button><button class="yellow-btn" onclick="setSignal('${d}','yellow')">Yellow</button><button class="green-btn" onclick="setSignal('${d}','green')">Green</button></div>`).join('');
+}
+function updateCount(d,v){counts[d]=Math.max(0,Math.min(999,parseInt(v)||0));render();logAction(d,'Count updated');}
+function setSignal(d,s){
+ if(s==='green') directions.forEach(x=>states[x]='red');
+ states[d]=s;render();logAction(d,s.toUpperCase());
+}
+function logAction(d,action){
+ const row=document.createElement('tr');row.innerHTML=`<td>${new Date().toLocaleTimeString()}</td><td>${d}</td><td>${counts[d]}</td><td>${action}</td>`;
+ const body=document.getElementById('log');body.prepend(row);while(body.children.length>8)body.lastElementChild.remove();
+}
+function refreshDemo(){directions.forEach(d=>counts[d]=Math.floor(Math.random()*36)+5);render();logAction('All roads','Demo counts refreshed');}
+render();
+</script>
+</body>
+</html>
